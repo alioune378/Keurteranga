@@ -6,6 +6,10 @@ import { heroVideo, photos, site, type SitePhoto } from '@/config/site';
 import { testimonials } from '@/config/testimonials';
 import { PartnerSection } from '@/components/booking/PartnerSection';
 import { NextSession } from '@/components/home/NextSession';
+import { ExperienceReel } from '@/components/home/ExperienceReel';
+import { GoogleRatingBadge, GoogleReviews } from '@/components/home/GoogleReviews';
+import { reel } from '@/config/reel';
+import { getGoogleReviews } from '@/lib/google-reviews';
 import { Photo } from '@/components/ui/Photo';
 import { Reveal } from '@/components/ui/Reveal';
 import { Tbc } from '@/components/ui/Tbc';
@@ -30,12 +34,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const ta = await getTranslations('about');
   const tp = await getTranslations('placeholder');
 
-  const [experiences, { content, contact }, announcements, offers, flyers] = await Promise.all([
+  const [experiences, { content, contact }, announcements, offers, flyers, google] = await Promise.all([
     getExperiences(),
     getSiteSettings(),
     getAnnouncements(),
     getOffers(),
-    getHomeMedia()
+    getHomeMedia(),
+    getGoogleReviews(locale)
   ]);
   // Owner-managed content (Studio): hero texts, news, special offers, flyers
   const heroTitle = pick(content.hero_title, locale)?.trim() || t('hero.title');
@@ -73,7 +78,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     { key: 'confirm', Icon: PartyPopper }
   ] as const;
 
-  const gallery = [photos.aboutHeritage, photos.storyHands, photos.hero, photos.storyBowl, photos.momentStove];
+  const gallery = [photos.groupCheer, photos.mealFloor, photos.hostStove, photos.dishServed, photos.groupAprons, photos.aboutHeritage, photos.hostWelcome, photos.storyHands, photos.momentStove];
 
   /** handwritten step label of the afternoon */
   const Step = ({ k, light = false }: { k: 'welcome' | 'market' | 'prep' | 'cook' | 'share'; light?: boolean }) => (
@@ -117,6 +122,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <li className="inline-flex items-center gap-2"><Languages className="h-4 w-4 text-saffron-300" aria-hidden="true" />{t('hero.chips.languages')}</li>
               <li className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 text-saffron-300" aria-hidden="true" />{t('hero.chips.place')}</li>
             </ul>
+            {google && <GoogleRatingBadge data={google} locale={locale} className="mt-6" />}
           </Reveal>
           <Reveal delay={0.15} className="hidden lg:block">
             <NextSession experienceId={featured?.id ?? null} slug={featured?.slug ?? null} price={featured?.price_xof ?? null} whatsapp={contact.whatsapp} />
@@ -158,6 +164,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
         </section>
       )}
+
+      {/* ───────────── THE WORKSHOP ON FILM · 9 vertical moments, full-screen viewer ───────────── */}
+      <ExperienceReel clips={reel} locale={locale} className={hasNews ? 'mt-16 md:mt-20' : 'mt-16 lg:mt-0'} />
 
       {/* ───────────── THE AFTERNOON · told in chapters ───────────── */}
       <section className="bg-white pb-6 pt-20 md:pt-28" aria-labelledby="day-title">
@@ -265,10 +274,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </Reveal>
           <div className="mt-10 grid grid-cols-2 gap-3 md:mt-12 md:gap-5">
             <Reveal>
-              <Photo {...P(photos.tasting)} className="aspect-[4/5] w-full rounded-[2rem] rounded-tl-[5rem] md:aspect-[4/3]" sizes="50vw" />
+              <Photo {...P(photos.dishServedTall)} className="aspect-[4/5] w-full rounded-[2rem] rounded-tl-[5rem] md:aspect-[4/3]" sizes="50vw" />
             </Reveal>
             <Reveal delay={0.08} className="pt-10 md:pt-16">
-              <Photo {...P(photos.featured)} className="aspect-[4/5] w-full rounded-[2rem] rounded-br-[5rem] md:aspect-[4/3]" sizes="50vw" />
+              <Photo {...P(photos.mealFloor)} className="aspect-[4/5] w-full rounded-[2rem] rounded-br-[5rem] md:aspect-[4/3]" sizes="50vw" />
             </Reveal>
           </div>
         </div>
@@ -384,6 +393,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </ul>
       </section>
 
+      {/* ───────────── GOOGLE REVIEWS · live (Places API), hidden until configured ───────────── */}
+      {google && <GoogleReviews data={google} locale={locale} writeUrl={contact.googleReview} />}
+
       {/* ───────────── BOOKING · a ticket ───────────── */}
       <section className="bg-white pb-20 md:pb-28" aria-labelledby="how-title">
         <div className="container">
@@ -417,7 +429,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </section>
 
       {/* ───────────── TESTIMONIALS (verified reviews only) ───────────── */}
-      {testimonials.length > 0 && (
+      {!google && testimonials.length > 0 && (
         <section className="bg-white pb-20 md:pb-28">
           <div className="container">
             <p className="eyebrow">{t('testimonials.tag')}</p>

@@ -38,6 +38,8 @@ export interface ResolvedContact {
   city: string;
   country: string;
   mapQuery: string;
+  /** Google "leave a review" link (Studio override, else site default) */
+  googleReview: string | null;
   social: { instagram: string | null; facebook: string | null; linkedin: string | null; tiktok: string | null };
 }
 
@@ -58,6 +60,7 @@ export function resolveContact(row: SiteSettingsRow | null | undefined): Resolve
     country: site.address.country,
     // neighbourhood-level only: a street query can pin an unrelated business
     mapQuery: site.mapQuery,
+    googleReview: v(c.google_review) ?? site.googleReview,
     social: {
       instagram: v(c.instagram) ?? site.social.instagram,
       facebook: v(c.facebook) ?? site.social.facebook,
